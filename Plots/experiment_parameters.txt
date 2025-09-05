@@ -1,0 +1,7 @@
+-For Delta Visualizations, I have set lambda_j \in {1,2,3,4,5}.  Upper and lower bounds are as in the paper.
+    -The upper bound is a monte carlo simulation to estimate the expectation
+
+-For the Scaling Law simulations, I have n=100, m=120, and vary d from 2 to 25.  Lambdas are as above.
+    -each point averages over 25 trials
+    -the estimator vector are as in the paper.
+    -I made no effort to equipartition the jobs across servers.

@@ -54,8 +54,48 @@ def serial_model(n, m, d, lambdas, T=1):
 
 n=100
 m=120
-d=20
 
-A, estimator = parallel_model(n, m, d, np.asarray([np.random.choice([1,2,3,4,5]) for i in range(m)]))
-print(np.linalg.norm(A @ estimator - np.ones(n)))
+#A, estimator = parallel_model(n, m, d, np.asarray([np.random.choice([1,2,3,4,5]) for i in range(m)]))
+#print(np.linalg.norm(A @ estimator - np.ones(n)))
+
+import matplotlib.pyplot as plt
+
+k = 10
+d_values = range(2, 31)
+
+errors_parallel = []
+errors_serial = []
+
+for d_val in d_values:
+    trial_errors_parallel = []
+    trial_errors_serial = []
+
+    for _ in range(k):
+        # Parallel model
+        A, estimator = parallel_model(
+            n, m, d_val, np.asarray([np.random.choice([1, 2, 3, 4, 5]) for i in range(m)])
+        )
+        trial_errors_parallel.append(np.linalg.norm(A @ estimator - np.ones(n)))
+
+        # Serial model
+        A_mod, estimator_serial = serial_model(
+            n, m, d_val, np.asarray([np.random.choice([1, 2, 3, 4, 5]) for i in range(m)])
+        )
+        trial_errors_serial.append(np.linalg.norm(A_mod @ estimator_serial - np.ones(n)))
+
+    errors_parallel.append(np.mean(trial_errors_parallel))
+    errors_serial.append(np.mean(trial_errors_serial))
+
+plt.figure(figsize=(8, 5))
+plt.plot(d_values, errors_parallel, marker='o', linestyle='-', color='b', label="Parallel Model")
+plt.plot(d_values, errors_serial, marker='s', linestyle='-', color='r', label="Serial Model")
+plt.xlabel("d (row sum)")
+plt.ylabel("Average ‖A @ estimator - 1‖₂ over k trials")
+plt.title(f"Error vs d (averaged over k={k} trials)")
+plt.legend()
+plt.grid(True)
+plt.show()
+
+
+
 
