@@ -1,3 +1,5 @@
+import math
+
 import numpy as np
 from scipy.odr import odr_error
 
@@ -32,12 +34,19 @@ def serial_model(n, m, d, lambdas, T=1):
     A = assignment_matrix(n, m, d)
     ljs = A.sum(axis=0)
     Kjs = np.asarray([min(l, np.random.poisson(lam * T)) for l, lam in zip(ljs, lambdas)])
-    means = np.asarray([0. for _ in range(m)]); trials=1000
+    ''' Emperical pjs_prime 
+    means = np.asarray([0. for _ in range(m)])
+    trials=10
     for _ in range(trials):
         Kj_ = np.asarray([min(l, np.random.poisson(lam * T)) for l, lam in zip(ljs, lambdas)])
         means += Kj_
     means /= trials
+    pjs_prime = means / ljs
+    '''
+    def prob(lam,k):
+        return 1 - sum([lam**i * np.exp(-lam) / math.factorial(i) for i in range(k)])
 
+    pjs_prime = np.asarray([1/ljs[i] * sum([prob(lambdas[i]*T, k) for k in range(1, ljs[i]+1)]) for i in range(m)])
     A_mod = np.zeros_like(A, dtype=np.uint8)
     for j in range(m):
         ones_idx = np.flatnonzero(A[:, j])  # rows where column j is 1
@@ -50,7 +59,7 @@ def serial_model(n, m, d, lambdas, T=1):
         keep_idx = np.random.choice(ones_idx, size=int(Kjs[j]), replace=False)
         A_mod[keep_idx, j] = 1
 
-    return A_mod, means/ ljs
+    return A_mod, np.asarray([1/(d*p) for p in pjs_prime])
 
 n=100
 m=120
@@ -60,8 +69,8 @@ m=120
 
 import matplotlib.pyplot as plt
 
-k = 10
-d_values = range(2, 31)
+k = 2
+d_values = range(2, 119)
 
 errors_parallel = []
 errors_serial = []
@@ -73,7 +82,7 @@ for d_val in d_values:
     for _ in range(k):
         # Parallel model
         A, estimator = parallel_model(
-            n, m, d_val, np.asarray([np.random.choice([1, 2, 3, 4, 5]) for i in range(m)])
+            n, m, d_val, np.asarray([np.random.choice([1, 2, 3, 4, 5]) for _ in range(m)])
         )
         trial_errors_parallel.append(np.linalg.norm(A @ estimator - np.ones(n)))
 
@@ -86,8 +95,8 @@ for d_val in d_values:
     errors_parallel.append(np.mean(trial_errors_parallel))
     errors_serial.append(np.mean(trial_errors_serial))
 
-plt.figure(figsize=(8, 5))
-plt.plot(d_values, errors_parallel, marker='o', linestyle='-', color='b', label="Parallel Model")
+plt.plot(figsize=(8, 5))
+#plt.plot(d_values, errors_parallel, marker='o', linestyle='-', color='b', label="Parallel Model")
 plt.plot(d_values, errors_serial, marker='s', linestyle='-', color='r', label="Serial Model")
 plt.xlabel("d (row sum)")
 plt.ylabel("Average ‖A @ estimator - 1‖₂ over k trials")
